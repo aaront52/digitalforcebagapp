@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Notes</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Notes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
+<style>
+:root{--bg:#f2f2f7;--card:#fff;--text:#000;--sub:#8a8a8e;--line:#d9d9dc;--accent:#d99a00;--field:#e4e4e9;--press:#d6d6db;--paper:#fff}
+@media(prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--text:#fff;--sub:#98989f;--line:#38383a;--accent:#f5bd1f;--field:#1c1c1e;--press:#3a3a3c;--paper:#000}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--text);
+ font:17px/1.3 -apple-system,BlinkMacSystemFont,system-ui,Roboto,sans-serif;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;text-align:left}
+.screen{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--bg);
+ padding-top:env(safe-area-inset-top);transition:transform .34s cubic-bezier(.25,.8,.3,1),visibility 0s;
+ -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.screen.right{transform:translateX(100%);visibility:hidden;transition:transform .34s cubic-bezier(.25,.8,.3,1),visibility 0s .34s}
+.screen.left{transform:translateX(-28%)}
+.nav{flex:none;height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;color:var(--accent)}
+.nav button{min-width:44px;height:44px;display:flex;align-items:center}
+.nav button:last-child{justify-content:flex-end}
+.back svg{margin:0 5px 0 -6px}
+.scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 16px 12px}
+h1{font-size:33px;line-height:40px;margin:0 0 6px;font-weight:700;display:inline-block}
+.search{height:36px;border-radius:10px;background:var(--field);color:var(--sub);display:flex;align-items:center;gap:6px;padding:0 9px;margin-bottom:12px}
+.search span{flex:1}
+.group{font-size:20px;font-weight:600;margin:4px 4px 7px}
+.card{background:var(--card);border-radius:11px;overflow:hidden}
+.row{display:flex;align-items:center;width:100%;position:relative;padding:0 14px}
+.row:active{background:var(--press)}
+.quiet .row:active{background:none}
+.row+.row::before{content:"";position:absolute;top:0;right:0;left:14px;height:.5px;background:var(--line)}
+.folder{height:44px}
+.folder+.folder::before{left:50px}
+.folder svg{color:var(--accent);margin-right:13px;flex:none}
+.folder b{flex:1;font-weight:400}
+.folder i{font-style:normal;color:var(--sub);margin-right:8px}
+.folder em{width:8px;height:8px;border:solid var(--sub);border-width:2px 2px 0 0;transform:rotate(45deg);opacity:.6}
+.note{height:var(--rowh,58px);flex-direction:column;align-items:stretch;justify-content:center}
+.note div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.note .t{font-weight:600;font-size:16.5px}
+.note .s{font-size:14.5px;color:var(--sub)}
+.note .s span{color:var(--text);margin-right:7px}
+.bar{flex:none;height:calc(46px + env(safe-area-inset-bottom));padding:0 18px env(safe-area-inset-bottom);display:flex;align-items:center;justify-content:space-between;color:var(--accent)}
+.bar small{font-size:11px;color:var(--text)}
+.bar>*{min-width:30px}
+#note{background:var(--paper)}
+#note .scroll{padding:0 20px 60px}
+#stamp{text-align:center;font-size:13px;color:var(--sub);margin:4px 0 10px}
+#ntitle{font-size:27px;font-weight:700;line-height:1.2;margin:0 0 8px}
+.ln{display:flex;min-height:27px;line-height:27px}
+.ln u{text-decoration:none;min-width:34px;margin-right:8px;text-align:right;font-variant-numeric:tabular-nums}
+#set{z-index:9;-webkit-user-select:auto;user-select:auto;transform:none;transition:none}
+#set[hidden]{display:none}
+#set label{display:block;font-size:13px;color:var(--sub);margin:16px 4px 6px}
+#set input,#set select,#set textarea{width:100%;font:16px/1.4 inherit;font-family:inherit;font-size:16px;color:var(--text);background:var(--card);border:0;border-radius:10px;padding:11px 12px}
+#set textarea{height:210px;resize:vertical}
+#set p{font-size:14px;line-height:1.45;color:var(--sub);margin:8px 4px}
+#set p b{color:var(--text)}
+.btns{display:flex;gap:10px;margin-top:10px}
+.btns button{flex:1;text-align:center;background:var(--card);color:var(--accent);border-radius:10px;padding:11px}
+#msg{color:#e0392b!important;font-weight:600}
+</style>
+</head>
+<body>
+
+<section class="screen" id="folders">
+  <div class="nav"><button></button><button aria-label="Edit">Edit</button></div>
+  <div class="scroll">
+    <h1 id="ftitle">Folders</h1>
+    <div class="search"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="6.7" cy="6.7" r="4.7"/><path d="m10.3 10.3 4 4"/></svg><span>Search</span>
+      <svg id="mic" width="12" height="17" viewBox="0 0 12 17" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><rect x="3.7" y="1" width="4.6" height="8.5" rx="2.3" fill="currentColor"/><path d="M1 7.5a5 5 0 0 0 10 0M6 12.5V16M3.5 16h5"/></svg></div>
+    <div class="card" id="flist"></div>
+  </div>
+  <div class="bar"><svg width="26" height="22" viewBox="0 0 26 22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M22 10V6.5A2 2 0 0 0 20 4.500h-8L9.700 2H4a2 2 0 0 0-2 2v12.500a2 2 0 0 0 2 2h10M20 13v7M16.500 16.500h7"/></svg>
+  <button id="compose1" aria-label="New note"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.600" stroke-linejoin="round" stroke-linecap="round"><path d="M12 4H6a3 3 0 0 0-3 3v11a3 3 0 0 0 3 3h11a3 3 0 0 0 3-3v-6M9.500 14.500l.8-3L19 2.800l2.200 2.200-8.700 8.700z"/></svg></button></div>
+</section>
+
+<section class="screen right" id="notes">
+  <div class="nav"><button class="back" id="b1"><svg width="13" height="21" viewBox="0 0 13 21" fill="none" stroke="currentColor" stroke-width="2.700" stroke-linecap="round" stroke-linejoin="round"><path d="M11 2 2.500 10.500 11 19"/></svg>Folders</button><button aria-label="More"><svg width="23" height="23" viewBox="0 0 23 23" fill="none" stroke="currentColor" stroke-width="1.500"><circle cx="11.500" cy="11.500" r="10"/><g fill="currentColor" stroke="none"><circle cx="7" cy="11.500" r="1.400"/><circle cx="11.500" cy="11.500" r="1.400"/><circle cx="16" cy="11.500" r="1.400"/></g></svg></button></div>
+  <div class="scroll" id="nscroll">
+    <h1 id="fname"></h1>
+    <div class="card" id="nlist"></div>
+  </div>
+  <div class="bar"><span></span><small id="count"></small><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.600" stroke-linejoin="round" stroke-linecap="round"><path d="M12 4H6a3 3 0 0 0-3 3v11a3 3 0 0 0 3 3h11a3 3 0 0 0 3-3v-6M9.500 14.500l.8-3L19 2.800l2.200 2.200-8.700 8.700z"/></svg></div>
+</section>
+
+<section class="screen right" id="note">
+  <div class="nav"><button class="back" id="b2"><svg width="13" height="21" viewBox="0 0 13 21" fill="none" stroke="currentColor" stroke-width="2.700" stroke-linecap="round" stroke-linejoin="round"><path d="M11 2 2.500 10.500 11 19"/></svg><span id="bname"></span></button><button aria-label="Share"><svg width="20" height="25" viewBox="0 0 20 25" fill="none" stroke="currentColor" stroke-width="1.600" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H3.500A1.500 1.500 0 0 0 2 10.500v11A1.500 1.500 0 0 0 3.500 23h13a1.500 1.500 0 0 0 1.500-1.500v-11A1.500 1.500 0 0 0 16.500 9H14M10 15V2M6 5.500 10 1.800l4 3.700"/></svg></button></div>
+  <div class="scroll" id="bscroll"><div id="stamp"></div><div id="ntitle"></div><div id="body"></div></div>
+</section>
+
+<section class="screen" id="set" hidden>
+  <div class="nav"><button id="cancel">Cancel</button><b style="color:var(--text)">Setup</b><button id="save"><b>Save</b></button></div>
+  <div class="scroll">
+    <p id="msg"></p>
+    <label>List to perform with</label><select id="sList"></select>
+    <div class="btns"><button id="sNew">New list</button><button id="sDel">Delete this list</button></div>
+    <label>Force item (your prediction)</label><select id="sForce"></select>
+    <label>Note title</label><input id="sTitle" autocomplete="off">
+    <label>Items, one per line: <span id="sCount"></span></label><textarea id="sItems" autocapitalize="words" spellcheck="false"></textarea>
+    <label>How you enter the number</label>
+    <select id="sMode"><option value="rows">Folder row, then note row</option><option value="pad">Invisible keypad on the notes list</option></select>
+    <p id="sHelp"></p>
+    <p><b>Check your number:</b> the time at the top of the note shows it. The hour is the tens digit (10 means 0) and the last minute digit is the ones digit, so 7:13 means 73.</p>
+    <p><b>Reset for the next show:</b> hold the big “Folders” title for a second. The microphone in the search bar is there when you are ready to perform, and gone once a number is set.</p>
+    <p><b>Open this page:</b> hold the new-note button at the bottom right of the Folders screen for a second.</p>
+    <label>Decoy folders and notes. “# Folder”, then “Title | text”. Needs 9 folders with at least 9 notes each.</label>
+    <textarea id="sDecoy" spellcheck="false"></textarea>
+    <div class="btns"><button id="sReset">Restore original decoys</button></div>
+  </div>
+</section>
+
+<script src="data.js"></script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const KEY = "notes-v1";
+const clone = o => JSON.parse(JSON.stringify(o));
+const defaults = () => ({lists: clone(DEFAULT_LISTS), active: 0, mode: "rows", decoys: DEFAULT_DECOYS});
+let cfg = defaults(), firstRun = true;
+try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.lists && s.lists.length) { cfg = Object.assign(cfg, s); firstRun = false; } } catch (e) {}
+const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(cfg)); return true; } catch (e) { return false; } };
+
+/* ---------- decoys ---------- */
+function parseDecoys(text) {
+  const out = [];
+  for (const raw of text.split("\n")) {
+    const l = raw.trim(); if (!l) continue;
+    if (l[0] === "#") out.push({name: l.slice(1).trim(), notes: []});
+    else if (out.length) { const i = l.indexOf("|"); out[out.length-1].notes.push(i < 0 ? {t: l, b: ""} : {t: l.slice(0, i).trim(), b: l.slice(i+1).trim()}); }
+  }
+  return out;
+}
+let folders = [];
+function buildFolders() {
+  const d = parseDecoys(cfg.decoys);
+  folders = [{name: "All Notes", notes: d.map(f => f.notes[0]).slice(0, 9)}].concat(d);
+}
+
+/* ---------- the force ---------- */
+// number is null while armed. Once set, the force note stays at `slot` in `folder`,
+// and everything else behaves like an ordinary notes app.
+let st;
+const arm = () => { st = {number: null, folder: null, slot: 0, tens: null, pad: []}; $("mic").style.visibility = "visible"; };
+const list = () => cfg.lists[cfg.active];
+function arranged(n) {                     // swap the force item into position n
+  const a = list().items.slice(), from = a.indexOf(list().force);
+  a[from] = a[n-1]; a[n-1] = list().force;
+  return a;
+}
+function lock(tens, ones, folder, slot) {
+  st.number = (tens * 10 + ones) || 100; st.folder = folder; st.slot = slot;
+  $("mic").style.visibility = "hidden";
+}
+
+/* ---------- rendering ---------- */
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const FICON = '<svg width="24" height="19" viewBox="0 0 24 19" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M2 15.500v-12A1.500 1.500 0 0 1 3.500 2h5l2.200 2.300h9.800A1.500 1.500 0 0 1 22 5.800v9.700a1.500 1.500 0 0 1-1.500 1.500h-17A1.500 1.500 0 0 1 2 15.500zM2 7.500h20"/></svg>';
+const holdsForce = i => st.number === null || st.folder === i;
+let cur = 0;
+
+function drawFolders() {
+  $("flist").replaceChildren(...folders.map((f, i) => {
+    const r = el("button", "row folder"); r.innerHTML = FICON;
+    r.append(el("b", "", f.name), el("i", "", f.notes.length + (holdsForce(i) ? 1 : 0)), el("em"));
+    r.onclick = () => openFolder(i); return r;
+  }));
+}
+const DAYS = [0, 1, 2, 4, 5, 8, 11, 15, 19, 26];
+const dateAt = row => { const d = new Date(); d.setDate(d.getDate() - (row < 10 ? DAYS[row] : 26 + (row - 9) * 6)); return d; };
+function rowDate(row) {
+  const d = dateAt(row);
+  if (row === 0) return "Today"; if (row === 1) return "Yesterday";
+  return DAYS[row] < 7 ? d.toLocaleDateString([], {weekday: "long"}) : d.toLocaleDateString([], {month: "numeric", day: "numeric", year: "2-digit"});
+}
+function entries() {
+  const a = folders[cur].notes.map(n => ({t: n.t, b: n.b}));
+  if (holdsForce(cur)) a.splice(st.slot, 0, {force: true, t: list().title});
+  return a;
+}
+function drawNotes() {
+  const es = entries();
+  $("fname").textContent = folders[cur].name; $("bname").textContent = folders[cur].name;
+  $("count").textContent = es.length + " Notes";
+  $("nlist").replaceChildren(...es.map((e, row) => {
+    const r = el("button", "row note"), s = el("div", "s");
+    const first = e.force ? "1. " + (st.number ? arranged(st.number)[0] : list().items[0]) : e.b.split("/")[0].trim() || "No additional text";
+    s.append(el("span", "", rowDate(row)), first);
+    r.append(el("div", "t", e.t), s);
+    r.onclick = ev => { ev.stopPropagation(); tapNote(row, ev); }; return r;
+  }));
+  $("nlist").classList.toggle("quiet", cfg.mode === "pad" && st.number === null);
+}
+function openFolder(i) {
+  cur = i;
+  if (st.number === null) { st.tens = (i + 1) % 10; st.pad = []; st.slot = 0; }
+  drawNotes(); $("nscroll").scrollTop = 0;
+  // size rows so all ten fit without scrolling where possible
+  const room = $("nscroll").clientHeight - $("fname").offsetHeight - 22;
+  document.documentElement.style.setProperty("--rowh", Math.max(50, Math.min(62, Math.floor(room / 10))) + "px");
+  go(1);
+}
+function padTap(ev) {
+  const b = $("nscroll").getBoundingClientRect();
+  const c = Math.min(2, Math.max(0, Math.floor((ev.clientX - b.left) / b.width * 3)));
+  const r = Math.min(3, Math.max(0, Math.floor((ev.clientY - b.top) / b.height * 4)));
+  st.pad.push(r === 3 ? 0 : r * 3 + c + 1);
+}
+function tapNote(row, ev) {
+  if (level !== 1) return;
+  if (st.number === null) {
+    if (cfg.mode === "pad") {
+      if (st.pad.length < 2) { padTap(ev); return; }
+      lock(st.pad[0], st.pad[1], cur, Math.min(row, 9));
+    } else lock(st.tens, (row + 1) % 10, cur, Math.min(row, 9));
+    // redraw behind the opening note, so going back shows it where it was tapped
+    setTimeout(() => { drawNotes(); drawFolders(); }, 360);
+  }
+  showNote(entries()[row], row);
+}
+$("nscroll").addEventListener("click", ev => {     // keypad taps that land between rows
+  if (level === 1 && st.number === null && cfg.mode === "pad" && st.pad.length < 2) padTap(ev);
+});
+function showNote(e, row) {
+  let h, m;
+  if (e.force) { h = Math.floor(st.number / 10) % 10 || 10; m = 10 + st.number % 10; }
+  else { h = (e.t.length * 5) % 11 + 1; m = (e.t.length * 7 + e.b.length) % 60; }
+  const now = new Date(), d = dateAt(row);
+  const time = h + ":" + String(m).padStart(2, "0") + (row === 0 && now.getHours() < 12 ? " AM" : h < 10 ? " PM" : " AM");
+  $("stamp").textContent = d.toLocaleDateString("en-US", {month: "long", day: "numeric", year: "numeric"}) + " at " + time;
+  $("ntitle").textContent = e.t;
+  $("body").replaceChildren(...(e.force
+    ? arranged(st.number).map((x, i) => { const l = el("div", "ln"); l.append(el("u", "", (i+1) + "."), el("span", "", x)); return l; })
+    : e.b.split("/").map(x => el("div", "ln", x.trim()))));
+  $("bscroll").scrollTop = 0;
+  go(2);
+}
+
+/* ---------- navigation ---------- */
+let level = 0;
+function go(n) {
+  level = n;
+  ["folders", "notes", "note"].forEach((id, i) => { $(id).className = "screen" + (i > n ? " right" : i < n ? " left" : ""); });
+  if (n === 0) drawFolders();
+}
+$("b1").onclick = () => go(0);
+$("b2").onclick = () => go(1);
+let sx = null, sy = 0;
+addEventListener("touchstart", e => { const t = e.touches[0]; sx = t.clientX < 28 ? t.clientX : null; sy = t.clientY; }, {passive: true});
+addEventListener("touchend", e => { const t = e.changedTouches[0]; if (sx !== null && $("set").hidden && level && t.clientX - sx > 70 && Math.abs(t.clientY - sy) < 80) go(level - 1); sx = null; });
+function hold(node, fn) {
+  let t; const stop = () => clearTimeout(t);
+  node.addEventListener("pointerdown", () => { stop(); t = setTimeout(fn, 900); });
+  ["pointerup", "pointerleave", "pointercancel"].forEach(x => node.addEventListener(x, stop));
+  node.addEventListener("contextmenu", e => e.preventDefault());
+}
+hold($("ftitle"), () => { arm(); drawFolders(); });
+hold($("compose1"), openSetup);
+
+/* ---------- setup ---------- */
+let draft;
+const clean = t => t.split("\n").map(s => s.replace(/^\s*\d+[.)]\s+/, "").trim()).filter(Boolean);
+function openSetup() { draft = clone(cfg); $("msg").textContent = ""; $("sDecoy").value = draft.decoys; $("sMode").value = draft.mode; help(); fill(); $("set").hidden = false; }
+function help() {
+  $("sHelp").textContent = $("sMode").value === "rows"
+    ? "Count rows from the top: 1 to 9, and the tenth row is 0. For 73, open the 7th folder, then tap the 3rd note. For 7, 10th folder then 7th note. For 100, 10th folder then 10th note."
+    : "Open any folder. The notes list is a hidden phone keypad: 1 2 3 across the top, 4 5 6, 7 8 9, and 0 along the bottom. Tap both digits (7 is 0 then 7, 100 is 0 then 0); nothing on screen reacts. Then tap any note to open the list.";
+}
+function fill() {
+  $("sList").replaceChildren(...draft.lists.map((l, i) => new Option(l.title || "Untitled", i)));
+  $("sList").value = draft.active;
+  const l = draft.lists[draft.active];
+  $("sTitle").value = l.title; $("sItems").value = l.items.join("\n"); forceOptions();
+}
+function forceOptions() {
+  const l = draft.lists[draft.active];
+  $("sCount").textContent = l.items.length + " of 100";
+  $("sForce").replaceChildren(...l.items.map(x => new Option(x, x)));
+  if (!l.items.includes(l.force)) l.force = l.items[0] || "";
+  $("sForce").value = l.force;
+}
+$("sMode").onchange = () => { draft.mode = $("sMode").value; help(); };
+$("sList").onchange = () => { draft.active = +$("sList").value; fill(); };
+$("sForce").onchange = () => { draft.lists[draft.active].force = $("sForce").value; };
+$("sTitle").oninput = () => { draft.lists[draft.active].title = $("sTitle").value; $("sList").options[draft.active].text = $("sTitle").value || "Untitled"; };
+$("sItems").oninput = () => { draft.lists[draft.active].items = clean($("sItems").value); $("sCount").textContent = draft.lists[draft.active].items.length + " of 100"; };
+$("sItems").onchange = forceOptions;
+$("sNew").onclick = () => { draft.lists.push({title: "New List", items: [], force: ""}); draft.active = draft.lists.length - 1; fill(); };
+$("sDel").onclick = () => { if (draft.lists.length > 1) { draft.lists.splice(draft.active, 1); draft.active = 0; fill(); } else fail("Keep at least one list."); };
+$("sReset").onclick = () => { $("sDecoy").value = DEFAULT_DECOYS; };
+const fail = m => { $("msg").textContent = m; $("msg").scrollIntoView(); };
+$("cancel").onclick = () => { $("set").hidden = true; persist(); };
+$("save").onclick = () => {
+  const l = draft.lists[draft.active]; forceOptions();
+  if (!l.title.trim()) return fail("Give the note a title.");
+  if (l.items.length !== 100) return fail("This list has " + l.items.length + " items. It needs exactly 100.");
+  const seen = new Set(), dup = l.items.find(x => { const k = x.toLowerCase(); if (seen.has(k)) return true; seen.add(k); });
+  if (dup) return fail("“" + dup + "” is on the list twice.");
+  const d = parseDecoys($("sDecoy").value);
+  if (d.length !== 9) return fail("There are " + d.length + " decoy folders. There must be 9.");
+  const short = d.find(f => f.notes.length < 9);
+  if (short) return fail("The folder “" + short.name + "” needs at least 9 notes.");
+  draft.decoys = $("sDecoy").value; cfg = draft;
+  if (!persist()) return fail("This browser would not save your setup. Check that you are not in private browsing.");
+  $("set").hidden = true; buildFolders(); arm(); go(0);
+};
+
+buildFolders(); arm(); go(0);
+if (firstRun) openSetup();
+if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js");
+</script>
+</body>
+</html>
