@@ -1,6 +1,6 @@
 // Saves the app on the phone so it opens with no signal.
 const CACHE = "notes-app-1";
-const FILES = ["./", "index.html", "data.js", "manifest.json", "icon.png"];
+const FILES = ["./", "index.html", "data.js", "manifest.json"];
 self.addEventListener("install", e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));
 self.addEventListener("fetch", e => {
